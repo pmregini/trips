@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>TripPulse v4.4</title>
+    <title>TripPulse v4.6</title>
     <link rel="apple-touch-icon" href="https://fav.farm/✈️">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -47,6 +47,14 @@
         .btn-cloud-sync { background: var(--surface2); border: 1px solid var(--surface3); color: white; width: 36px; height: 32px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1rem; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
         .btn-cloud-sync.spinning { animation: spin 0.8s linear infinite; color: var(--green); }
 
+        /* --- Conversor BRL --- */
+        .converter-bar { background: var(--surface); border-radius: 12px; padding: 0.6rem 0.9rem; margin-bottom: 0.45rem; display: flex; flex-direction: column; gap: 0.4rem; border: 1px solid var(--surface3); }
+        .converter-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem; color: var(--label2); font-weight: 600; text-transform: uppercase; }
+        .converter-inputs { display: flex; gap: 0.5rem; align-items: center; }
+        .converter-inputs input { width: 80px; background: var(--surface2); border: none; color: var(--label); padding: 0.4rem; border-radius: 6px; font-weight: 700; text-align: center; outline: none; font-variant-numeric: tabular-nums; }
+        .converter-results { display: flex; flex-direction: column; gap: 0.1rem; font-size: 0.85rem; font-weight: 700; }
+        .converter-results span { color: var(--teal); font-variant-numeric: tabular-nums; }
+
         .budget-bar { background: var(--surface); border-radius: 12px; padding: 0.6rem 0.9rem; margin-bottom: 0.45rem; display: flex; justify-content: space-between; align-items: center; border: 1px solid rgba(255,159,10,0.15); }
         .budget-bar label { font-size: 0.72rem; color: var(--label2); font-weight: 600; text-transform: uppercase; }
         .budget-bar .value { font-size: 1.1rem; font-weight: 700; color: var(--orange); font-variant-numeric: tabular-nums; }
@@ -80,7 +88,6 @@
         .form-card.open .chevron { transform: rotate(180deg); }
         .form-body { max-height: 0; overflow: hidden; transition: max-height 0.25s ease; }
         .form-card.open .form-body { max-height: 950px; }
-        .form-body-inner { padding: 0.1rem 0.9rem 0.9rem 0.9rem; display: flex; flex-direction: column; gap: 0.5rem; }
         .form-body-inner { padding: 0.1rem 0.9rem 0.9rem 0.9rem; display: flex; flex-direction: column; gap: 0.5rem; }
         .form-group { display: flex; flex-direction: column; gap: 0.2rem; }
         .form-group label { font-size: 0.62rem; font-weight: 600; color: var(--label3); text-transform: uppercase; }
@@ -149,10 +156,9 @@
 
         .settings-footer { margin-top: 2.5rem; padding-bottom: 1.5rem; text-align: center; font-size: 0.65rem; color: var(--label3); }
         .empty-state { text-align: center; color: var(--label3); padding: 2.5rem 1rem; font-size: 0.82rem; }
-        .wish-category { font-size: 0.65rem; color: var(--label3); background: var(--surface2); padding: 0.1rem 0.35rem; text-transform: uppercase; font-weight: 700; flex-shrink: 0; }
         @keyframes spin { to { transform: rotate(360deg); } }
 
-        /* --- Estado de sync (badge sobre el botón de nube) --- */
+        /* --- Estado de sync --- */
         .cloud-sync-wrap { position: relative; }
         .sync-dot { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--bg); background: var(--label3); transition: background 0.2s; }
         .sync-dot.dot-synced { background: var(--green); }
@@ -168,7 +174,7 @@
         .toast.toast-error { border-color: rgba(255,69,58,0.4); }
         .toast.toast-info { border-color: rgba(0,122,255,0.4); }
 
-        /* --- Modal de edición completa --- */
+        /* --- Modal de edición --- */
         .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 900; display: none; align-items: flex-end; justify-content: center; }
         .modal-overlay.open { display: flex; }
         .modal-sheet { background: var(--surface); width: 100%; max-width: 500px; border-radius: 18px 18px 0 0; max-height: 88vh; overflow-y: auto; padding: 0.9rem 0.9rem calc(env(safe-area-inset-bottom) + 1rem) 0.9rem; }
@@ -180,7 +186,7 @@
         .modal-actions .btn-add { flex: 1; }
         .btn-remove-photo { background: var(--surface2); border: 1px dashed var(--red); color: var(--red); font-size: 0.72rem; font-weight: 600; padding: 0.4rem; border-radius: 8px; cursor: pointer; }
 
-        /* --- Barra de uso de almacenamiento --- */
+        /* --- Barra almacenamiento --- */
         .storage-bar-wrap { margin-top: 1.2rem; padding: 0 0.1rem; }
         .storage-bar-track { background: var(--surface2); height: 5px; border-radius: 3px; overflow: hidden; margin-top: 0.3rem; }
         .storage-bar-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.3s, background 0.3s; }
@@ -193,7 +199,7 @@
     <div class="container">
         <header>
             <div>
-                <h1>TripPulse <span class="version-badge">v4.4</span></h1>
+                <h1>TripPulse <span class="version-badge">v4.6</span></h1>
                 <div class="subtitle">Timeline & Dependencias Globales</div>
             </div>
             <div class="cloud-sync-wrap">
@@ -208,6 +214,21 @@
             <select class="trip-select" id="tripSelector" onchange="changeTripContext(this.value)"></select>
             <button class="btn-text-action" onclick="createNewTripContext()">＋ Viaje</button>
             <button class="btn-text-action" style="color:var(--red);" onclick="deleteCurrentTripContext()">🗑️</button>
+        </div>
+
+        <div class="converter-bar">
+            <div class="converter-header">
+                <span>💱 Conversor BRL (Reales)</span>
+                <span id="rateStatus" style="font-size: 0.6rem;">Actualizando...</span>
+            </div>
+            <div class="converter-inputs">
+                <input type="number" id="brlInput" value="100" oninput="updateConversion()" min="0">
+                <span style="color:var(--label2); font-size:0.8rem; font-weight:600;">BRL ➔</span>
+                <div class="converter-results">
+                    <span id="usdResult">USD 0.00</span>
+                    <span id="arsResult">ARS 0.00</span>
+                </div>
+            </div>
         </div>
 
         <div class="budget-bar">
@@ -425,6 +446,8 @@
             { id: "m9", type: "flight", title: "Vuelo Jetsmart JA 737 de Regreso (SCL -> AEP)", date: "2026-08-04", time: "18:09", code: "GEB5VX", cost: 0, notes: "Llega 21:20 a Buenos Aires. Equipaje permitido: 2 valijas de vuelta.", checklist: [], hasPayment: false }
         ];
 
+        let exchangeRates = { USD: 0.18, ARS: 180 }; 
+
         function escapeHtml(str) {
             if (str === undefined || str === null) return '';
             return String(str)
@@ -516,9 +539,8 @@
                     hasUnsyncedChanges = false;
                     lastSyncHadError = false;
                 } else if(result.conflict) {
-                    // No pisamos la nube: dejamos las cosas como están y avisamos suave.
                     toast('⚠️ Hay cambios más nuevos en la nube. Tocá 🔄 para traerlos antes de seguir editando.', 'error', 5000);
-                } else if(!result.noCreds) {
+                } else if(!result.noCreds && !result.offline) {
                     lastSyncHadError = true;
                 }
                 updateSyncStatus();
@@ -533,6 +555,9 @@
             if(!creds.token) {
                 dot.classList.add('dot-nocreds');
                 dot.title = 'Sin credenciales configuradas';
+            } else if(!navigator.onLine) {
+                dot.classList.add('dot-pending');
+                dot.title = 'Sin conexión. Cambios pendientes de subir.';
             } else if(lastSyncHadError) {
                 dot.classList.add('dot-error');
                 dot.title = 'Error en la última sincronización';
@@ -644,7 +669,6 @@
                         const ctx = canvas.getContext('2d');
                         ctx.drawImage(img, 0, 0, width, height);
 
-                        // Baja la calidad hasta que el adjunto pese menos de ~700KB en base64 (o toque el piso de calidad)
                         const MAX_BYTES = 700 * 1024;
                         let quality = 0.6;
                         let dataUrl = canvas.toDataURL('image/jpeg', quality);
@@ -662,7 +686,6 @@
             });
         }
 
-        // --- Uso de almacenamiento local ---
         function estimateStorageBytes() {
             const str = localStorage.getItem('trippulse_global_v2') || '';
             return new Blob([str]).size;
@@ -671,7 +694,7 @@
         function updateStorageBar() {
             const bytes = estimateStorageBytes();
             const mb = bytes / (1024 * 1024);
-            const QUOTA_MB = 5; // límite aproximado y conservador de localStorage
+            const QUOTA_MB = 5; 
             const pct = Math.min(100, (mb / QUOTA_MB) * 100);
             const label = document.getElementById('storageBarLabel');
             const fill = document.getElementById('storageBarFill');
@@ -684,7 +707,6 @@
             }
         }
 
-        // --- Backup manual ---
         function downloadBackup() {
             const dataStr = JSON.stringify(globalState, null, 2);
             const blob = new Blob([dataStr], { type: 'application/json' });
@@ -794,7 +816,6 @@
             }
         }
 
-        // --- Modal de edición completa ---
         let editingMilestoneId = null;
         let editingRemovePhoto = false;
 
@@ -875,7 +896,6 @@
             toast('✅ Hito actualizado.', 'success');
         }
 
-        // --- Sistema de toasts (feedback no bloqueante) ---
         function toast(message, type = 'info', duration = 3200) {
             const container = document.getElementById('toastContainer');
             if(!container) { console.log(message); return; }
@@ -919,6 +939,7 @@
         function formatDisplayDate(dateStr) {
             const options = { weekday: 'short', day: 'numeric', month: 'short' };
             const parts = dateStr.split('-');
+            if (parts.length !== 3) return dateStr;
             const date = new Date(parts[0], parts[1] - 1, parts[2]);
             return date.toLocaleDateString('es-AR', options);
         }
@@ -957,14 +978,52 @@
             return `${base}&text=${encodeURIComponent(title)}&dates=${startStr}/${endStr}&details=${encodeURIComponent(details)}&location=${encodeURIComponent(milestone.address || '')}`;
         }
 
-        // Devuelve { ok, adopted, error } — adopted=true si se pisó el estado local con el de la nube
+        // --- Defensa de Red para Offline ---
+        async function fetchExchangeRates() {
+            if (!navigator.onLine) {
+                document.getElementById('rateStatus').textContent = "Offline (tasas base)";
+                document.getElementById('rateStatus').style.color = "var(--orange)";
+                updateConversion();
+                return;
+            }
+
+            try {
+                const res = await fetch('https://open.er-api.com/v6/latest/BRL');
+                if(res.ok) {
+                    const data = await res.json();
+                    if(data && data.rates) {
+                        exchangeRates.USD = data.rates.USD;
+                        exchangeRates.ARS = data.rates.ARS;
+                        document.getElementById('rateStatus').textContent = "Tasas online";
+                        document.getElementById('rateStatus').style.color = "var(--green)";
+                    }
+                }
+            } catch(e) {
+                document.getElementById('rateStatus').textContent = "Offline (tasas base)";
+                document.getElementById('rateStatus').style.color = "var(--orange)";
+            }
+            updateConversion();
+        }
+
+        function updateConversion() {
+            const brl = parseFloat(document.getElementById('brlInput').value) || 0;
+            const usd = brl * exchangeRates.USD;
+            const ars = brl * exchangeRates.ARS;
+            document.getElementById('usdResult').textContent = `USD ${usd.toFixed(2)}`;
+            document.getElementById('arsResult').textContent = `ARS ${Math.round(ars).toLocaleString('es-AR')}`;
+        }
+
         async function autoPullFromCloud(isForcedManual = false) {
+            if (!navigator.onLine && !isForcedManual) return { ok: false, offline: true };
             if(isSyncingLock && !isForcedManual) return { ok: false };
+            
             const creds = getSyncCredentials();
             if(!creds.token || !creds.gistId) return { ok: false, noCreds: true };
+            
             isSyncingLock = true;
             const syncBtn = document.getElementById('btnCloudSync');
             if(syncBtn) syncBtn.classList.add('spinning');
+            
             try {
                 const res = await fetch(`https://api.github.com/gists/${creds.gistId}?_cb=${Date.now()}`, {
                     method: 'GET',
@@ -979,8 +1038,6 @@
                 const cloudUpdatedAt = cloudContent.updatedAt || 0;
                 lastKnownCloudUpdatedAt = Math.max(lastKnownCloudUpdatedAt, cloudUpdatedAt);
 
-                // Solo se adopta la versión de la nube si es más nueva que la local (o instalación nueva sin datos).
-                // Un sync manual NUNCA debe pisar cambios locales más recientes todavía no subidos.
                 if(cloudUpdatedAt > globalState.updatedAt || (isFreshInstall && cloudContent.trips && cloudContent.trips.length > 0)) {
                     globalState = cloudContent;
                     localStorage.setItem('trippulse_global_v2', JSON.stringify(globalState));
@@ -991,8 +1048,7 @@
                 }
                 return { ok: true, adopted: false };
             } catch(e) {
-                console.log("Descarga pasiva amortiguada.");
-                return { ok: false, error: e.message };
+                return { ok: false, error: e.message, offline: !navigator.onLine };
             } finally {
                 isSyncingLock = false;
                 if(syncBtn) syncBtn.classList.remove('spinning');
@@ -1001,14 +1057,17 @@
         }
 
         async function autoPushToCloud(bypassLock = false, skipConflictCheck = false) {
+            if (!navigator.onLine && !bypassLock) return { ok: false, offline: true };
             if(isSyncingLock && !bypassLock) return { ok: false };
+            
             const creds = getSyncCredentials();
             if(!creds.token || !creds.gistId) return { ok: false, noCreds: true };
+            
             isSyncingLock = true;
             const syncBtn = document.getElementById('btnCloudSync');
             if(syncBtn) syncBtn.classList.add('spinning');
+            
             try {
-                // Chequeo de conflicto: si alguien pusheó algo que todavía no vimos, no lo pisamos a ciegas.
                 if(!skipConflictCheck) {
                     try {
                         const checkRes = await fetch(`https://api.github.com/gists/${creds.gistId}?_cb=${Date.now()}`, {
@@ -1025,7 +1084,7 @@
                                 }
                             }
                         }
-                    } catch(e) { /* si falla el chequeo, intentamos subir igual */ }
+                    } catch(e) { }
                 }
 
                 const res = await fetch(`https://api.github.com/gists/${creds.gistId}`, {
@@ -1042,8 +1101,7 @@
                 lastKnownCloudUpdatedAt = globalState.updatedAt;
                 return { ok: true };
             } catch(e) { 
-                console.log("Escritura pasiva amortiguada.");
-                return { ok: false, error: e.message };
+                return { ok: false, error: e.message, offline: !navigator.onLine };
             } finally { 
                 isSyncingLock = false;
                 if(syncBtn) syncBtn.classList.remove('spinning'); 
@@ -1052,6 +1110,10 @@
         }
 
         async function manualSync() {
+            if (!navigator.onLine) {
+                toast('No hay conexión a internet para sincronizar.', 'error');
+                return;
+            }
             const creds = getSyncCredentials();
             if(!creds.token || !creds.gistId) {
                 await forceSetupCredentials();
@@ -1062,7 +1124,7 @@
             if(!pullResult.ok) {
                 lastSyncHadError = true;
                 updateSyncStatus();
-                toast(`❌ No se pudo sincronizar (falló la descarga: ${pullResult.error || 'error de red'}).`, 'error');
+                toast(`❌ No se pudo sincronizar (falló la descarga).`, 'error');
                 return;
             }
             if(pullResult.adopted) {
@@ -1074,7 +1136,7 @@
             if(!pushResult.ok) {
                 lastSyncHadError = true;
                 updateSyncStatus();
-                toast(`❌ No se pudo subir tu itinerario a la nube (${pushResult.error || 'error de red'}).`, 'error');
+                toast(`❌ No se pudo subir tu itinerario a la nube.`, 'error');
                 return;
             }
             hasUnsyncedChanges = false;
@@ -1105,7 +1167,6 @@
                 waButtonHtml = `<a href="https://wa.me/${cleanNum}" target="_blank" class="btn-wa-link">📱 WA</a>`;
             }
 
-            /* 📍 BOTÓN DE GOOGLE MAPS CORREGIDO CON STRING INTERPOLATION EN PARSEO SEGURO */
             let mapButtonHtml = '';
             if (milestone.address && milestone.address.trim() !== '') {
                 mapButtonHtml = `<a href="https://maps.google.com/?q=${encodeURIComponent(milestone.address)}" target="_blank" class="btn-map-link">📍 Ver Mapa</a>`;
@@ -1254,14 +1315,24 @@
 
         window.onload = function() {
             getSyncCredentials(); 
+            fetchExchangeRates();
             render();
             setTimeout(() => {
                 autoPullFromCloud();
             }, 100);
         };
 
+        window.addEventListener('online', () => {
+            fetchExchangeRates();
+            autoPullFromCloud();
+        });
+
+        window.addEventListener('offline', () => {
+            updateSyncStatus();
+        });
+
         document.addEventListener("visibilitychange", async () => {
-            if (!document.hidden) {
+            if (!document.hidden && navigator.onLine) {
                 await autoPullFromCloud();
             }
         });
