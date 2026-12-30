@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>TripPulse v4.6</title>
+    <title>TripPulse v5.0</title>
     <link rel="apple-touch-icon" href="https://fav.farm/✈️">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -52,6 +52,7 @@
         .converter-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem; color: var(--label2); font-weight: 600; text-transform: uppercase; }
         .converter-inputs { display: flex; gap: 0.5rem; align-items: center; }
         .converter-inputs input { width: 80px; background: var(--surface2); border: none; color: var(--label); padding: 0.4rem; border-radius: 6px; font-weight: 700; text-align: center; outline: none; font-variant-numeric: tabular-nums; }
+        .converter-inputs select { background: var(--surface2); border: none; color: var(--label); padding: 0.4rem 0.6rem; border-radius: 6px; font-weight: 700; font-size: 0.85rem; outline: none; -webkit-appearance: none; }
         .converter-results { display: flex; flex-direction: column; gap: 0.1rem; font-size: 0.85rem; font-weight: 700; }
         .converter-results span { color: var(--teal); font-variant-numeric: tabular-nums; }
         
@@ -202,7 +203,7 @@
     <div class="container">
         <header>
             <div>
-                <h1>TripPulse <span class="version-badge">v4.6</span></h1>
+                <h1>TripPulse <span class="version-badge">v5.0</span></h1>
                 <div class="subtitle">Timeline & Dependencias Globales</div>
             </div>
             <div class="cloud-sync-wrap">
@@ -221,12 +222,18 @@
 
         <div class="converter-bar">
             <div class="converter-header">
-                <span>💱 Conversor BRL (Reales)</span>
+                <span>💱 Conversor</span>
                 <span id="rateStatus" style="font-size: 0.6rem;">Actualizando...</span>
             </div>
             <div class="converter-inputs">
-                <input type="number" id="brlInput" value="100" oninput="updateConversion()" min="0">
-                <span style="color:var(--label2); font-size:0.8rem; font-weight:600;">BRL ➔</span>
+                <input type="number" id="convInput" value="100" oninput="updateConversion()" min="0" inputmode="decimal" aria-label="Monto">
+                <select id="convCurrency" onchange="changeConvCurrency(this.value)" aria-label="Moneda">
+                    <option value="USD">USD</option>
+                    <option value="BRL">BRL</option>
+                    <option value="CLP">CLP</option>
+                    <option value="DOP">DOP</option>
+                    <option value="EUR">EUR</option>
+                </select>
                 <div class="converter-results">
                     <span id="usdResult">USD 0.00</span>
                     <span id="arsResult">ARS 0.00</span>
@@ -292,7 +299,7 @@
                         </div>
                         <div class="form-group">
                             <label>Título / Descripción</label>
-                            <input type="text" id="fTitle" placeholder="Ej: Vuelo Jetsmart JA732">
+                            <input type="text" id="fTitle" placeholder="Ej: Vuelo de ida">
                         </div>
                     </div>
                     <div class="row-inputs">
@@ -307,7 +314,7 @@
                     </div>
                     <div class="form-group">
                         <label>📍 Dirección / Ubicación (Para Alojamientos/Mapas)</label>
-                        <input type="text" id="fAddress" placeholder="Ej: Av. Vitacura 3200, Santiago">
+                        <input type="text" id="fAddress" placeholder="Ej: Calle 123, Ciudad">
                     </div>
                     <div class="row-inputs">
                         <div class="form-group">
@@ -437,20 +444,6 @@
     </div>
 
     <script>
-        const LEGACY_SEED = [
-            { id: "m1", type: "pass", title: "Fast Pass Migraciones", date: "2026-07-17", time: "14:15", code: "", cost: 0, notes: "Hora reservada confirmada para evitar colas de salida.", checklist: [{text:"Llevar QR impreso", done:false}], hasPayment: false },
-            { id: "m2", type: "flight", title: "Vuelo Jetsmart JA 732 (AEP -> SCL)", date: "2026-07-17", time: "16:30", code: "GEB5VX", cost: 0, notes: "Llega 17:46. Equipaje permitido: 1 valija de ida.", checklist: [{text:"Hacer check-in 24hs antes", done:true}, {text:"Pesar mochila de mano", done:false}], hasPayment: false },
-            { id: "m3", type: "flight", title: "Vuelo Arajet (SCL -> PUJ)", date: "2026-07-18", time: "00:01", code: "VNLKSD", cost: 0, notes: "Llega 08:01am a Punta Cana. Equipaje: 3 valijas totales permitidas.", checklist: [], hasPayment: false },
-            { id: "m4", type: "transfer", title: "Dominican Transfer al Hotel (Bayahibe)", date: "2026-07-18", time: "08:30", code: "", cost: 150, notes: "Contacto WhatsApp: +18299174178. Costo: USD 150 a pagar en efectivo.", checklist: [{text:"Cambiar billetes chicos de USD", done:false}], hasPayment: true },
-            { id: "m5", type: "hotel", title: "Reserva Hotel Bayahibe (Deluxe Tropical)", date: "2026-07-18", time: "15:00", code: "hft6wp2uw", cost: 0, notes: "Salida: 30/07/2026. Regimen Todo Incluido. Ya se encuentra pago por completo (USD 2,508.00).", address: "Bayahibe Highway, Bayahibe 23000", checklist: [], hasPayment: false },
-            { id: "m6", type: "flight", title: "Vuelo Arajet de Regreso (PUJ -> SCL)", date: "2026-07-30", time: "18:39", code: "VNLKSD", cost: 0, notes: "Llega +1 Día a las 02:35am a Santiago. Equipaje: 3 valijas.", checklist: [], hasPayment: false },
-            { id: "m7", type: "hotel", title: "NH Collection Plaza Santiago", date: "2026-07-30", time: "15:00", code: "8D6LZP", cost: 0, notes: "Salida: Dom 02/08 12:00 hs. Ya está paga. Código de ingreso: 8D6LZP", address: "Av. Vitacura 2610, Las Condes, Santiago", checklist: [], hasPayment: false },
-            { id: "m8", type: "hotel", title: "Santiago - Segunda Reserva Alojamiento", date: "2026-08-02", time: "15:00", code: "0175571138", cost: 259.88, notes: "Check-out: Mar 04 Ago 2026 12:00 pm. Monto a pagar allá en el check-in: USD 259.88.", checklist: [], hasPayment: true },
-            { id: "m9", type: "flight", title: "Vuelo Jetsmart JA 737 de Regreso (SCL -> AEP)", date: "2026-08-04", time: "18:09", code: "GEB5VX", cost: 0, notes: "Llega 21:20 a Buenos Aires. Equipaje permitido: 2 valijas de vuelta.", checklist: [], hasPayment: false }
-        ];
-
-        let exchangeRates = { USD: 0.18, ARS: 180 }; 
-
         function escapeHtml(str) {
             if (str === undefined || str === null) return '';
             return String(str)
@@ -463,21 +456,17 @@
 
         let isFreshInstall = !localStorage.getItem('trippulse_global_v2');
         let globalState = JSON.parse(localStorage.getItem('trippulse_global_v2'));
-        let isSyncingLock = false;
 
         if (!globalState) {
             globalState = {
                 updatedAt: 1, 
-                activeTripId: "trip_bayahibe",
+                activeTripId: "trip_inicial",
                 trips: [{
-                    id: "trip_bayahibe",
-                    name: "Bayahibe + Chile 2026",
-                    cards: [
-                        { id: "c1", name: "Amex Black Santander", passes: 2 },
-                        { id: "c2", name: "Visa Signature Galicia", passes: 4 }
-                    ],
-                    insurance: { provider: "Universal Assistance", coverage: "17 Jul - 04 Ago / Global", notes: "Llevar vouchers digitales a mano." },
-                    milestones: LEGACY_SEED
+                    id: "trip_inicial",
+                    name: "Mi viaje",
+                    cards: [],
+                    insurance: { provider: "", coverage: "", notes: "" },
+                    milestones: []
                 }]
             };
             localStorage.setItem('trippulse_global_v2', JSON.stringify(globalState));
@@ -485,27 +474,78 @@
         if (!globalState.updatedAt) globalState.updatedAt = 1;
 
         function getSyncCredentials() {
-            let token = localStorage.getItem('wishlist_gh_token');
-            let gistId = localStorage.getItem('wishlist_gh_gist');
-            if (!gistId || gistId.trim() === '') {
-                gistId = '206145949f30bf9663b1f7ba2ed4573a';
-                localStorage.setItem('wishlist_gh_gist', gistId);
-            }
-            return { token, gistId };
+            return {
+                token: localStorage.getItem('wishlist_gh_token') || '',
+                gistId: (localStorage.getItem('wishlist_gh_gist') || '').trim()
+            };
+        }
+
+        const GIST_API = 'https://api.github.com/gists';
+
+        function ghHeaders(token) {
+            return { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' };
+        }
+
+        async function fetchGist(creds) {
+            const res = await fetch(`${GIST_API}/${creds.gistId}?_cb=${Date.now()}`, { headers: { 'Authorization': `token ${creds.token}` } });
+            if(!res.ok) throw new Error(res.status === 404 ? 'no existe ese Gist, reconfigurá las credenciales' : `HTTP ${res.status}`);
+            return res.json();
+        }
+
+        // La API de GitHub corta los archivos de más de 1 MB: en ese caso hay que bajar el contenido completo de raw_url.
+        async function readGistFile(gistData, fileName) {
+            const file = gistData.files && gistData.files[fileName];
+            if(!file) return null;
+            if(!file.truncated) return file.content;
+            const res = await fetch(file.raw_url);
+            if(!res.ok) throw new Error(`HTTP ${res.status}`);
+            return res.text();
+        }
+
+        // Las operaciones con la nube van de a una, en orden.
+        let syncQueue = Promise.resolve();
+        function enqueueSync(task) {
+            const run = syncQueue.then(async () => {
+                const btn = document.getElementById('btnCloudSync');
+                if(btn) btn.classList.add('spinning');
+                try {
+                    return await task();
+                } catch(e) {
+                    return { ok: false, error: e.message, offline: !navigator.onLine };
+                } finally {
+                    if(btn) btn.classList.remove('spinning');
+                }
+            });
+            syncQueue = run.catch(() => {});
+            return run;
         }
 
         async function forceSetupCredentials() {
             const current = getSyncCredentials();
             const token = prompt("Pegá tu GitHub Personal Access Token (con permiso 'gist'):", current.token || '');
             if (token === null) return;
-            const gistId = prompt("Pegá el ID del Gist a usar para sincronizar:", current.gistId || '');
-            if (gistId === null) return;
-            if (!token.trim() || !gistId.trim()) {
-                toast("Token y Gist ID son obligatorios para sincronizar.", "error");
-                return;
+            if (!token.trim()) { toast('El token es obligatorio para sincronizar.', 'error'); return; }
+            const typed = prompt("Pegá el ID del Gist para sincronizar.\nSi todavía no tenés uno, dejalo vacío y se crea solo:", current.gistId);
+            if (typed === null) return;
+            let gistId = typed.trim();
+            if (!gistId) {
+                try {
+                    const res = await fetch(GIST_API, {
+                        method: 'POST',
+                        headers: ghHeaders(token.trim()),
+                        body: JSON.stringify({ description: 'Datos de mis apps', public: false, files: { 'leeme.txt': { content: 'Datos sincronizados de mis apps. No compartir este ID.' } } })
+                    });
+                    if(!res.ok) throw new Error(`HTTP ${res.status}`);
+                    gistId = (await res.json()).id;
+                    prompt('Gist creado. Copiá este ID para usarlo en tus otros dispositivos (no lo compartas):', gistId);
+                } catch(e) {
+                    toast(`❌ No se pudo crear el Gist (${e.message}).`, 'error', 5000);
+                    return;
+                }
             }
             localStorage.setItem('wishlist_gh_token', token.trim());
-            localStorage.setItem('wishlist_gh_gist', gistId.trim());
+            localStorage.setItem('wishlist_gh_gist', gistId);
+            lastSyncHadError = false;
             toast('🔐 Credenciales guardadas. Sincronizando...', 'info');
             await manualSync();
         }
@@ -520,17 +560,35 @@
             return trip;
         }
 
+        // "Pendiente de subir" queda guardado en el dispositivo: sobrevive a cerrar la app.
         let pushDebounceTimer = null;
-        let hasUnsyncedChanges = false;
-        let lastKnownCloudUpdatedAt = 0;
+        // Versión de la nube sobre la que se está trabajando. Si la nube tiene otra y hay cambios propios, se pregunta.
+        function getBase() { return parseInt(localStorage.getItem('trippulse_base')) || 0; }
+        function setBase(at) { localStorage.setItem('trippulse_base', at); }
         let lastSyncHadError = false;
+
+        function isDirty() { return localStorage.getItem('trippulse_dirty') === '1'; }
+        function setDirty(dirty) {
+            if(dirty) localStorage.setItem('trippulse_dirty', '1');
+            else localStorage.removeItem('trippulse_dirty');
+        }
+
+        function storeState() {
+            try {
+                localStorage.setItem('trippulse_global_v2', JSON.stringify(globalState));
+                return true;
+            } catch(e) {
+                toast('⚠️ Sin espacio en este dispositivo: el último cambio no se guardó acá. Quitá alguna foto.', 'error', 7000);
+                return false;
+            }
+        }
 
         async function save() {
             globalState.updatedAt = Date.now();
-            localStorage.setItem('trippulse_global_v2', JSON.stringify(globalState));
+            storeState();
+            setDirty(true);
+            isFreshInstall = false;
             render();
-            hasUnsyncedChanges = true;
-            updateSyncStatus();
             scheduleCloudPush();
         }
 
@@ -538,13 +596,10 @@
             clearTimeout(pushDebounceTimer);
             pushDebounceTimer = setTimeout(async () => {
                 const result = await autoPushToCloud();
-                if(result.ok) {
-                    hasUnsyncedChanges = false;
-                    lastSyncHadError = false;
-                } else if(result.conflict) {
-                    toast('⚠️ Hay cambios más nuevos en la nube. Tocá 🔄 para traerlos antes de seguir editando.', 'error', 5000);
-                } else if(!result.noCreds && !result.offline) {
-                    lastSyncHadError = true;
+                if(result.conflict) {
+                    toast('⚠️ Hay cambios más nuevos en la nube. Tocá 🔄 para elegir con cuál te quedás.', 'error', 5000);
+                } else {
+                    lastSyncHadError = !result.ok && !result.noCreds && !result.offline;
                 }
                 updateSyncStatus();
             }, 1500);
@@ -555,16 +610,16 @@
             if(!dot) return;
             const creds = getSyncCredentials();
             dot.classList.remove('dot-synced', 'dot-pending', 'dot-error', 'dot-nocreds');
-            if(!creds.token) {
+            if(!creds.token || !creds.gistId) {
                 dot.classList.add('dot-nocreds');
                 dot.title = 'Sin credenciales configuradas';
             } else if(!navigator.onLine) {
                 dot.classList.add('dot-pending');
-                dot.title = 'Sin conexión. Cambios pendientes de subir.';
+                dot.title = isDirty() ? 'Sin conexión. Cambios pendientes de subir.' : 'Sin conexión.';
             } else if(lastSyncHadError) {
                 dot.classList.add('dot-error');
                 dot.title = 'Error en la última sincronización';
-            } else if(hasUnsyncedChanges) {
+            } else if(isDirty()) {
                 dot.classList.add('dot-pending');
                 dot.title = 'Cambios pendientes de subir';
             } else {
@@ -573,9 +628,11 @@
             }
         }
 
+        // Mirar otro viaje no es un cambio de datos: se recuerda en este dispositivo, sin subir nada.
         async function changeTripContext(id) {
             globalState.activeTripId = id;
-            await save();
+            storeState();
+            render();
         }
 
         async function createNewTripContext() {
@@ -735,12 +792,11 @@
                 const text = await file.text();
                 const parsed = JSON.parse(text);
                 if(!parsed || !Array.isArray(parsed.trips)) throw new Error('Formato inválido');
+                if(parsed.trips.length === 0) throw new Error('Sin viajes');
                 globalState = parsed;
-                if(!globalState.updatedAt) globalState.updatedAt = Date.now();
-                if(!globalState.activeTripId && globalState.trips[0]) globalState.activeTripId = globalState.trips[0].id;
-                localStorage.setItem('trippulse_global_v2', JSON.stringify(globalState));
-                render();
-                toast('✅ Backup restaurado localmente. Tocá 🔄 para subirlo a la nube.', 'success', 4500);
+                if(!globalState.activeTripId) globalState.activeTripId = globalState.trips[0].id;
+                await save(); // con fecha de ahora, para que la nube no lo pise
+                toast('✅ Backup restaurado.', 'success', 4500);
             } catch(e) {
                 toast('❌ El archivo no es un backup válido de TripPulse.', 'error');
             } finally {
@@ -981,135 +1037,128 @@
             return `${base}&text=${encodeURIComponent(title)}&dates=${startStr}/${endStr}&details=${encodeURIComponent(details)}&location=${encodeURIComponent(milestone.address || '')}`;
         }
 
-        // --- Defensa de Red para Offline ---
-        async function fetchExchangeRates() {
-            if (!navigator.onLine) {
-                document.getElementById('rateStatus').textContent = "Offline (tasas base)";
-                document.getElementById('rateStatus').style.color = "var(--orange)";
-                updateConversion();
-                return;
-            }
+        // --- Conversor: tasas por 1 USD, ARS al blue (igual que Conversor y Wishlist). Se guardan para usarlas sin señal. ---
+        let fxRates = JSON.parse(localStorage.getItem('trippulse_rates') || 'null');
 
+        function setRateStatus(online, text) {
+            const el = document.getElementById('rateStatus');
+            el.textContent = text;
+            el.style.color = online ? 'var(--green)' : 'var(--orange)';
+        }
+
+        async function getJson(url) {
+            const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+            if(!res.ok) throw new Error(`HTTP ${res.status}`);
+            return res.json();
+        }
+
+        async function fetchExchangeRates() {
             try {
-                const res = await fetch('https://open.er-api.com/v6/latest/BRL');
-                if(res.ok) {
-                    const data = await res.json();
-                    if(data && data.rates) {
-                        exchangeRates.USD = data.rates.USD;
-                        exchangeRates.ARS = data.rates.ARS;
-                        document.getElementById('rateStatus').textContent = "Tasas online";
-                        document.getElementById('rateStatus').style.color = "var(--green)";
-                    }
-                }
+                const [fx, blue] = await Promise.all([
+                    getJson('https://open.er-api.com/v6/latest/USD'),
+                    getJson('https://dolarapi.com/v1/dolares/blue')
+                ]);
+                const { BRL, CLP, DOP, EUR } = fx.rates;
+                if(!(blue.venta > 0)) throw new Error('Blue inválido');
+                fxRates = { USD: 1, BRL, CLP, DOP, EUR, ARS: blue.venta, at: Date.now() };
+                localStorage.setItem('trippulse_rates', JSON.stringify(fxRates));
+                setRateStatus(true, 'Tasas online · blue');
             } catch(e) {
-                document.getElementById('rateStatus').textContent = "Offline (tasas base)";
-                document.getElementById('rateStatus').style.color = "var(--orange)";
+                setRateStatus(false, fxRates ? `Tasas del ${new Date(fxRates.at).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })}` : 'Sin tasas todavía');
             }
             updateConversion();
         }
 
-        function updateConversion() {
-            const brl = parseFloat(document.getElementById('brlInput').value) || 0;
-            const usd = brl * exchangeRates.USD;
-            const ars = brl * exchangeRates.ARS;
-            document.getElementById('usdResult').textContent = `USD ${usd.toFixed(2)}`;
-            document.getElementById('arsResult').textContent = `ARS ${Math.round(ars).toLocaleString('es-AR')}`;
+        function changeConvCurrency(cur) {
+            localStorage.setItem('trippulse_conv_currency', cur);
+            updateConversion();
         }
 
-        async function autoPullFromCloud(isForcedManual = false) {
-            if (!navigator.onLine && !isForcedManual) return { ok: false, offline: true };
-            if(isSyncingLock && !isForcedManual) return { ok: false };
-            
-            const creds = getSyncCredentials();
-            if(!creds.token || !creds.gistId) return { ok: false, noCreds: true };
-            
-            isSyncingLock = true;
-            const syncBtn = document.getElementById('btnCloudSync');
-            if(syncBtn) syncBtn.classList.add('spinning');
-            
-            try {
-                const res = await fetch(`https://api.github.com/gists/${creds.gistId}?_cb=${Date.now()}`, {
-                    method: 'GET',
-                    headers: { 'Authorization': `token ${creds.token}` }
-                });
-                if(!res.ok) return { ok: false, error: `HTTP ${res.status}` };
+        function updateConversion() {
+            const amount = parseFloat(document.getElementById('convInput').value) || 0;
+            const cur = document.getElementById('convCurrency').value;
+            const usdEl = document.getElementById('usdResult');
+            usdEl.style.display = cur === 'USD' ? 'none' : '';
+            if(!fxRates) {
+                usdEl.textContent = 'USD -';
+                document.getElementById('arsResult').textContent = 'ARS -';
+                return;
+            }
+            const usd = amount / fxRates[cur];
+            usdEl.textContent = `USD ${usd.toFixed(2)}`;
+            document.getElementById('arsResult').textContent = `ARS ${Math.round(usd * fxRates.ARS).toLocaleString('es-AR')}`;
+        }
 
-                const gistData = await res.json();
-                if(!gistData.files || !gistData.files["travel_timeline.json"]) return { ok: true, adopted: false };
+        const CLOUD_FILE = 'travel_timeline.json';
 
-                const cloudContent = JSON.parse(gistData.files["travel_timeline.json"].content);
-                const cloudUpdatedAt = cloudContent.updatedAt || 0;
-                lastKnownCloudUpdatedAt = Math.max(lastKnownCloudUpdatedAt, cloudUpdatedAt);
+        // Devuelve { ok, adopted, conflict, error }. adopted = se cargó la versión de la nube.
+        function autoPullFromCloud(isManual = false) {
+            return enqueueSync(async () => {
+                const creds = getSyncCredentials();
+                if(!creds.token || !creds.gistId) return { ok: false, noCreds: true };
 
-                if(cloudUpdatedAt > globalState.updatedAt || (isFreshInstall && cloudContent.trips && cloudContent.trips.length > 0)) {
-                    globalState = cloudContent;
-                    localStorage.setItem('trippulse_global_v2', JSON.stringify(globalState));
+                const raw = await readGistFile(await fetchGist(creds), CLOUD_FILE);
+                const cloud = raw ? JSON.parse(raw) : null;
+                const hasTrips = !!(cloud && Array.isArray(cloud.trips) && cloud.trips.length);
+                const cloudAt = cloud ? (cloud.updatedAt || 0) : 0;
+
+                if(hasTrips && (isFreshInstall || (cloudAt !== globalState.updatedAt && (cloudAt !== getBase() || !isDirty())))) {
+                    // Local más nuevo sin marca de pendiente: quedó de la versión anterior de la app.
+                    if(!isFreshInstall && globalState.updatedAt > cloudAt) setDirty(true);
+                    if(isDirty()) {
+                        if(!isManual) return { ok: true, conflict: true };
+                        if(!confirm(`Hay cambios en la nube y también cambios sin subir en este dispositivo.\n\nNube: ${cloud.trips.length} viajes · Este dispositivo: ${globalState.trips.length}\n\nAceptar: me quedo con los de la nube.\nCancelar: me quedo con los de este dispositivo.`)) {
+                            setBase(cloudAt);
+                            globalState.updatedAt = Date.now();
+                            storeState();
+                            return { ok: true, adopted: false };
+                        }
+                    }
+                    setBase(cloudAt);
+                    const viewing = globalState.activeTripId;
+                    globalState = cloud;
+                    if(cloud.trips.some(t => t.id === viewing)) globalState.activeTripId = viewing;
+                    storeState();
                     isFreshInstall = false;
-                    hasUnsyncedChanges = false;
-                    render();
+                    setDirty(false);
                     return { ok: true, adopted: true };
                 }
+
+                if(hasTrips) setBase(cloudAt);
+                if(hasTrips && cloudAt === globalState.updatedAt) setDirty(false);
+                if(!raw && !isFreshInstall) setDirty(true); // Gist nuevo, todavía sin este archivo
                 return { ok: true, adopted: false };
-            } catch(e) {
-                return { ok: false, error: e.message, offline: !navigator.onLine };
-            } finally {
-                isSyncingLock = false;
-                if(syncBtn) syncBtn.classList.remove('spinning');
+            }).then(result => {
+                if(result.ok) lastSyncHadError = false;
+                if(result.adopted) render();
+                if(!isManual && result.conflict) toast('⚠️ La nube y este dispositivo tienen cambios distintos. Tocá 🔄 para elegir.', 'error', 5000);
                 updateSyncStatus();
-            }
+                if(!isManual && result.ok && !result.conflict && isDirty()) scheduleCloudPush();
+                return result;
+            });
         }
 
-        async function autoPushToCloud(bypassLock = false, skipConflictCheck = false) {
-            if (!navigator.onLine && !bypassLock) return { ok: false, offline: true };
-            if(isSyncingLock && !bypassLock) return { ok: false };
-            
-            const creds = getSyncCredentials();
-            if(!creds.token || !creds.gistId) return { ok: false, noCreds: true };
-            
-            isSyncingLock = true;
-            const syncBtn = document.getElementById('btnCloudSync');
-            if(syncBtn) syncBtn.classList.add('spinning');
-            
-            try {
-                if(!skipConflictCheck) {
-                    try {
-                        const checkRes = await fetch(`https://api.github.com/gists/${creds.gistId}?_cb=${Date.now()}`, {
-                            method: 'GET',
-                            headers: { 'Authorization': `token ${creds.token}` }
-                        });
-                        if(checkRes.ok) {
-                            const checkData = await checkRes.json();
-                            if(checkData.files && checkData.files["travel_timeline.json"]) {
-                                const cloudNow = JSON.parse(checkData.files["travel_timeline.json"].content);
-                                const cloudNowUpdatedAt = cloudNow.updatedAt || 0;
-                                if(cloudNowUpdatedAt > lastKnownCloudUpdatedAt && cloudNowUpdatedAt !== globalState.updatedAt) {
-                                    return { ok: false, conflict: true };
-                                }
-                            }
-                        }
-                    } catch(e) { }
-                }
+        function autoPushToCloud() {
+            return enqueueSync(async () => {
+                const creds = getSyncCredentials();
+                if(!creds.token || !creds.gistId) return { ok: false, noCreds: true };
 
-                const res = await fetch(`https://api.github.com/gists/${creds.gistId}`, {
+                // Si no se puede leer la nube, no se sube: mejor reintentar que pisar algo que no vimos.
+                const raw = await readGistFile(await fetchGist(creds), CLOUD_FILE);
+                const cloudAt = raw ? (JSON.parse(raw).updatedAt || 0) : 0;
+                if(raw && cloudAt !== getBase() && cloudAt !== globalState.updatedAt) return { ok: false, conflict: true };
+
+                const sentAt = globalState.updatedAt;
+                const res = await fetch(`${GIST_API}/${creds.gistId}`, {
                     method: 'PATCH',
-                    headers: { 
-                        'Authorization': `token ${creds.token}`,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        files: { "travel_timeline.json": { content: JSON.stringify(globalState, null, 2) } }
-                    })
+                    headers: ghHeaders(creds.token),
+                    body: JSON.stringify({ files: { [CLOUD_FILE]: { content: JSON.stringify(globalState, null, 2) } } })
                 });
                 if(!res.ok) return { ok: false, error: `HTTP ${res.status}` };
-                lastKnownCloudUpdatedAt = globalState.updatedAt;
+                setBase(sentAt);
+                if(globalState.updatedAt === sentAt) setDirty(false); // si editaste mientras subía, sigue pendiente
                 return { ok: true };
-            } catch(e) { 
-                return { ok: false, error: e.message, offline: !navigator.onLine };
-            } finally { 
-                isSyncingLock = false;
-                if(syncBtn) syncBtn.classList.remove('spinning'); 
-                updateSyncStatus();
-            }
+            });
         }
 
         async function manualSync() {
@@ -1127,22 +1176,22 @@
             if(!pullResult.ok) {
                 lastSyncHadError = true;
                 updateSyncStatus();
-                toast(`❌ No se pudo sincronizar (falló la descarga).`, 'error');
+                toast(`❌ No se pudo sincronizar (${pullResult.error || 'error de red'}).`, 'error', 5000);
                 return;
             }
             if(pullResult.adopted) {
-                lastSyncHadError = false;
-                toast('☁️ Se encontró una versión más reciente en la nube y se cargó localmente.', 'info', 4000);
+                toast('☁️ Se cargó la versión más reciente de la nube.', 'info', 4000);
                 return;
             }
-            const pushResult = await autoPushToCloud(true, true);
-            if(!pushResult.ok) {
-                lastSyncHadError = true;
-                updateSyncStatus();
-                toast(`❌ No se pudo subir tu itinerario a la nube.`, 'error');
-                return;
+            if(isDirty()) {
+                const pushResult = await autoPushToCloud();
+                if(!pushResult.ok) {
+                    lastSyncHadError = true;
+                    updateSyncStatus();
+                    toast(`❌ No se pudo subir tu itinerario (${pushResult.error || 'cambió la nube, probá de nuevo'}).`, 'error', 5000);
+                    return;
+                }
             }
-            hasUnsyncedChanges = false;
             lastSyncHadError = false;
             updateSyncStatus();
             toast('🔄 Itinerario sincronizado con éxito.', 'success');
@@ -1288,9 +1337,6 @@
             let historyCount = 0;
 
             trip.milestones.forEach((milestone) => {
-                if(!milestone.address && milestone.type === 'hotel' && milestone.id === 'm5') milestone.address = "Bayahibe Highway, Bayahibe 23000";
-                if(!milestone.address && milestone.type === 'hotel' && milestone.id === 'm7') milestone.address = "Av. Vitacura 2610, Las Condes, Santiago";
-
                 const card = document.createElement('div');
                 card.className = `timeline-card is-${milestone.type} ${milestone.passed ? 'passed-milestone' : ''}`;
                 card.innerHTML = buildMilestoneCardHtml(milestone);
@@ -1317,7 +1363,7 @@
         }
 
         window.onload = function() {
-            getSyncCredentials(); 
+            document.getElementById('convCurrency').value = localStorage.getItem('trippulse_conv_currency') || 'USD';
             fetchExchangeRates();
             render();
             setTimeout(() => {
@@ -1329,6 +1375,8 @@
             fetchExchangeRates();
             autoPullFromCloud();
         });
+
+        if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
         window.addEventListener('offline', () => {
             updateSyncStatus();
