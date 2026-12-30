@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>TripPulse v5.0</title>
+    <title>TripPulse v5.2</title>
     <link rel="apple-touch-icon" href="https://fav.farm/✈️">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -203,7 +203,7 @@
     <div class="container">
         <header>
             <div>
-                <h1>TripPulse <span class="version-badge">v5.0</span></h1>
+                <h1>TripPulse <span class="version-badge">v5.2</span></h1>
                 <div class="subtitle">Timeline & Dependencias Globales</div>
             </div>
             <div class="cloud-sync-wrap">
@@ -360,7 +360,7 @@
         </div>
 
         <div class="settings-footer">
-            <button class="btn-text-action" style="color: var(--label3); text-decoration: underline;" onclick="forceSetupCredentials()">⚙️ Reconfigurar credenciales de la nube</button>
+            <button class="btn-text-action" style="color: var(--label3); text-decoration: underline;" onclick="forceSetupCredentials()">⚙️ Cambiar token de la nube</button>
             <div class="backup-actions">
                 <button class="btn-text-action" onclick="downloadBackup()">⬇️ Descargar backup (JSON)</button>
                 <button class="btn-text-action" onclick="document.getElementById('fImportBackup').click()">⬆️ Restaurar backup</button>
@@ -454,7 +454,6 @@
                 .replace(/'/g, '&#39;');
         }
 
-        let isFreshInstall = !localStorage.getItem('trippulse_global_v2');
         let globalState = JSON.parse(localStorage.getItem('trippulse_global_v2'));
 
         if (!globalState) {
@@ -481,15 +480,41 @@
         }
 
         const GIST_API = 'https://api.github.com/gists';
+        const GIST_NAME = 'Datos de mis apps'; // descripción con la que las apps reconocen su Gist
 
         function ghHeaders(token) {
             return { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' };
         }
 
+        async function ghJson(path, token, options = {}) {
+            const res = await fetch(`${GIST_API}${path}`, { ...options, headers: ghHeaders(token) });
+            if(res.status === 404) return null;
+            if(!res.ok) throw new Error(res.status === 401 ? 'el token venció o no es válido' : `HTTP ${res.status}`);
+            return res.status === 204 ? true : res.json();
+        }
+
+        async function createGist(token, files) {
+            const gist = await ghJson('', token, { method: 'POST', body: JSON.stringify({ description: GIST_NAME, public: false, files }) });
+            if(!gist) throw new Error("el token no tiene permiso 'gist'");
+            return gist.id;
+        }
+
+        // Trae el Gist de datos. Si no hay ID guardado o ese Gist ya no existe, busca el de esta cuenta, y si no hay, lo crea.
         async function fetchGist(creds) {
-            const res = await fetch(`${GIST_API}/${creds.gistId}?_cb=${Date.now()}`, { headers: { 'Authorization': `token ${creds.token}` } });
-            if(!res.ok) throw new Error(res.status === 404 ? 'no existe ese Gist, reconfigurá las credenciales' : `HTTP ${res.status}`);
-            return res.json();
+            const get = () => ghJson(`/${creds.gistId}?_cb=${Date.now()}`, creds.token);
+            let gist = creds.gistId ? await get() : null;
+            if(gist) return gist;
+
+            const mine = (await ghJson(`?per_page=100&_cb=${Date.now()}`, creds.token) || [])
+                .filter(g => g.description === GIST_NAME && g.id !== creds.gistId)
+                .sort((a, b) => a.created_at.localeCompare(b.created_at));
+            creds.gistId = mine.length
+                ? mine[0].id
+                : await createGist(creds.token, { 'leeme.txt': { content: 'Datos sincronizados de mis apps.' } });
+            localStorage.setItem('wishlist_gh_gist', creds.gistId);
+            gist = await get();
+            if(!gist) throw new Error('no se pudo abrir el Gist');
+            return gist;
         }
 
         // La API de GitHub corta los archivos de más de 1 MB: en ese caso hay que bajar el contenido completo de raw_url.
@@ -507,12 +532,13 @@
         function enqueueSync(task) {
             const run = syncQueue.then(async () => {
                 const btn = document.getElementById('btnCloudSync');
-                if(btn) btn.classList.add('spinning');
+                const spin = setTimeout(() => { if(btn) btn.classList.add('spinning'); }, 500);
                 try {
                     return await task();
                 } catch(e) {
                     return { ok: false, error: e.message, offline: !navigator.onLine };
                 } finally {
+                    clearTimeout(spin);
                     if(btn) btn.classList.remove('spinning');
                 }
             });
@@ -521,32 +547,13 @@
         }
 
         async function forceSetupCredentials() {
-            const current = getSyncCredentials();
-            const token = prompt("Pegá tu GitHub Personal Access Token (con permiso 'gist'):", current.token || '');
+            const token = prompt("Pegá tu GitHub Personal Access Token (con permiso 'gist'). Los datos se encuentran solos:", getSyncCredentials().token);
             if (token === null) return;
             if (!token.trim()) { toast('El token es obligatorio para sincronizar.', 'error'); return; }
-            const typed = prompt("Pegá el ID del Gist para sincronizar.\nSi todavía no tenés uno, dejalo vacío y se crea solo:", current.gistId);
-            if (typed === null) return;
-            let gistId = typed.trim();
-            if (!gistId) {
-                try {
-                    const res = await fetch(GIST_API, {
-                        method: 'POST',
-                        headers: ghHeaders(token.trim()),
-                        body: JSON.stringify({ description: 'Datos de mis apps', public: false, files: { 'leeme.txt': { content: 'Datos sincronizados de mis apps. No compartir este ID.' } } })
-                    });
-                    if(!res.ok) throw new Error(`HTTP ${res.status}`);
-                    gistId = (await res.json()).id;
-                    prompt('Gist creado. Copiá este ID para usarlo en tus otros dispositivos (no lo compartas):', gistId);
-                } catch(e) {
-                    toast(`❌ No se pudo crear el Gist (${e.message}).`, 'error', 5000);
-                    return;
-                }
-            }
             localStorage.setItem('wishlist_gh_token', token.trim());
-            localStorage.setItem('wishlist_gh_gist', gistId);
+            localStorage.removeItem('wishlist_gh_gist'); // se vuelve a buscar con este token
             lastSyncHadError = false;
-            toast('🔐 Credenciales guardadas. Sincronizando...', 'info');
+            toast('🔐 Token guardado. Sincronizando...', 'info');
             await manualSync();
         }
 
@@ -560,72 +567,236 @@
             return trip;
         }
 
-        // "Pendiente de subir" queda guardado en el dispositivo: sobrevive a cerrar la app.
-        let pushDebounceTimer = null;
-        // Versión de la nube sobre la que se está trabajando. Si la nube tiene otra y hay cambios propios, se pregunta.
-        function getBase() { return parseInt(localStorage.getItem('trippulse_base')) || 0; }
-        function setBase(at) { localStorage.setItem('trippulse_base', at); }
-        let lastSyncHadError = false;
+        const SYNC_USER = () => 'trips';
+        const dirtyKey = () => 'trippulse_dirty';
+        const memoKey = () => 'trippulse_memo';
+        const cloudFile = () => 'travel_timeline.json';
+        const normalizeDoc = doc => ({ ...doc, trips: doc.trips || [] });
+        const getLocalDoc = () => globalState;
+        const onGistLoaded = async () => {};
 
-        function isDirty() { return localStorage.getItem('trippulse_dirty') === '1'; }
-        function setDirty(dirty) {
-            if(dirty) localStorage.setItem('trippulse_dirty', '1');
-            else localStorage.removeItem('trippulse_dirty');
+        function toRecords(doc) {
+            const records = new Map();
+            doc.trips.forEach(t => {
+                const { milestones, cards, ...info } = t;
+                records.set('t:' + t.id, info);
+                (cards || []).forEach(c => records.set(`c:${t.id}:${c.id}`, c));
+                (milestones || []).forEach(m => records.set(`m:${t.id}:${m.id}`, m));
+            });
+            return records;
+        }
+
+        // Saca el "Mi viaje" vacío de una instalación nueva cuando ya hay viajes de verdad, y lo que quedó de viajes borrados.
+        function cleanRecords(records) {
+            const keys = [...records.keys()];
+            const empty = keys.includes('t:trip_inicial') && records.get('t:trip_inicial').name === 'Mi viaje'
+                && !keys.some(k => k.split(':')[1] === 'trip_inicial' && k[0] !== 't')
+                && keys.some(k => k[0] === 't' && k !== 't:trip_inicial');
+            return new Map([...records].filter(([k]) => !(empty && k === 't:trip_inicial') && records.has('t:' + k.split(':')[1])));
+        }
+
+        function fromRecords(records, local) {
+            const trips = [];
+            records.forEach((value, key) => { if(key[0] === 't') trips.push({ ...value, cards: [], milestones: [] }); });
+            records.forEach((value, key) => {
+                const trip = trips.find(t => t.id === key.split(':')[1]);
+                if(key[0] === 'c') trip.cards.push(value);
+                if(key[0] === 'm') trip.milestones.push(value);
+            });
+            // No puede quedar sin viajes (por ejemplo, si cada dispositivo borró uno distinto).
+            if(trips.length === 0) trips.push({ id: 'trip_inicial', name: 'Mi viaje', cards: [], insurance: { provider: '', coverage: '', notes: '' }, milestones: [] });
+            return { ...local, trips };
+        }
+
+        function applyLocalDoc(user, doc) {
+            globalState = doc;
+            getActiveTrip();
+            storeState();
+            render();
         }
 
         function storeState() {
             try {
                 localStorage.setItem('trippulse_global_v2', JSON.stringify(globalState));
-                return true;
             } catch(e) {
                 toast('⚠️ Sin espacio en este dispositivo: el último cambio no se guardó acá. Quitá alguna foto.', 'error', 7000);
-                return false;
             }
         }
 
         async function save() {
             globalState.updatedAt = Date.now();
             storeState();
-            setDirty(true);
-            isFreshInstall = false;
+            setDirty('trips', true);
             render();
             scheduleCloudPush();
         }
 
-        function scheduleCloudPush() {
-            clearTimeout(pushDebounceTimer);
-            pushDebounceTimer = setTimeout(async () => {
-                const result = await autoPushToCloud();
-                if(result.conflict) {
-                    toast('⚠️ Hay cambios más nuevos en la nube. Tocá 🔄 para elegir con cuál te quedás.', 'error', 5000);
-                } else {
-                    lastSyncHadError = !result.ok && !result.noCreds && !result.offline;
+        // --- Sincronización automática ---
+        // Los datos se comparan registro por registro contra la última versión compartida, así que los cambios de
+        // varios dispositivos se combinan. Si dos editan el mismo registro, vale el último que sincroniza.
+        const pushTimers = {};
+        const seenVersion = {};
+        let lastSyncHadError = false;
+
+        function isDirty(user) { return localStorage.getItem(dirtyKey(user)) === '1'; }
+        function setDirty(user, dirty) {
+            if(dirty) localStorage.setItem(dirtyKey(user), '1');
+            else localStorage.removeItem(dirtyKey(user));
+        }
+
+        function canonical(v) {
+            if(Array.isArray(v)) return '[' + v.map(canonical).join(',') + ']';
+            if(v && typeof v === 'object') return '{' + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + canonical(v[k])).join(',') + '}';
+            return JSON.stringify(v === undefined ? null : v);
+        }
+
+        function fingerprint(value) {
+            const s = canonical(value);
+            let h = 2166136261;
+            for(let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+            return (h >>> 0).toString(36) + s.length.toString(36);
+        }
+
+        function indexOf(records) {
+            const index = {};
+            records.forEach((value, key) => { index[key] = fingerprint(value); });
+            return index;
+        }
+
+        function sameIndex(a, b) {
+            const keys = Object.keys(a);
+            return keys.length === Object.keys(b).length && keys.every(k => a[k] === b[k]);
+        }
+
+        // base = huellas de la última versión que compartieron este dispositivo y la nube.
+        function mergeRecords(local, cloud, base, cloudWins) {
+            const L = indexOf(local), C = indexOf(cloud), merged = new Map();
+            new Set([...local.keys(), ...cloud.keys()]).forEach(key => {
+                const inL = key in L, inC = key in C, inB = key in base;
+                if(inL && inC) {
+                    const localChanged = inB ? L[key] !== base[key] : !cloudWins;
+                    merged.set(key, localChanged ? local.get(key) : cloud.get(key));
+                } else if(inL) {
+                    if(!inB || L[key] !== base[key]) merged.set(key, local.get(key)); // si no, lo borraron en otro dispositivo
+                } else if(!inB || C[key] !== base[key]) {
+                    merged.set(key, cloud.get(key)); // si no, se borró en este dispositivo
                 }
-                updateSyncStatus();
-            }, 1500);
+            });
+            return merged;
+        }
+
+        function loadMemo(user) {
+            try { return JSON.parse(localStorage.getItem(memoKey(user))); } catch(e) { return null; }
+        }
+
+        function scheduleCloudPush(user = SYNC_USER(), delay = 800) {
+            clearTimeout(pushTimers[user]);
+            pushTimers[user] = setTimeout(() => syncNow(user), delay);
+        }
+
+        function syncNow(user = SYNC_USER(), force = false) {
+            clearTimeout(pushTimers[user]);
+            return enqueueSync(async () => {
+                const creds = getSyncCredentials();
+                if(!creds.token) return { ok: false, noCreds: true };
+                if(!navigator.onLine) return { ok: false, offline: true };
+
+                // Consulta liviana: si nadie cambió nada, no se baja todo de nuevo.
+                let version = null;
+                if(creds.gistId) {
+                    const commits = await ghJson(`/${creds.gistId}/commits?per_page=1&_cb=${Date.now()}`, creds.token);
+                    version = commits && commits[0] ? creds.gistId + commits[0].version : null;
+                    if(!force && version && version === seenVersion[user] && !isDirty(user)) return { ok: true };
+                }
+
+                const gist = await fetchGist(creds);
+                await onGistLoaded(gist);
+                const raw = await readGistFile(gist, cloudFile(user));
+                const cloud = raw ? normalizeDoc(JSON.parse(raw)) : null;
+
+                // Desde acá hasta aplicar el resultado no hay esperas: nada puede editarse en el medio.
+                const local = getLocalDoc(user);
+                const localRecs = toRecords(local);
+                const cloudRecs = cloud ? toRecords(cloud) : new Map();
+                const memo = loadMemo(user);
+                const revs = (cloud && cloud.revs) || [];
+                let base = memo ? memo.base : {};
+                // Lo último que subió este dispositivo solo cuenta como compartido si la nube lo incorporó.
+                if(memo && memo.pending && revs.includes(memo.rev)) base = memo.pending;
+
+                const cloudIsNewer = !!cloud && (cloud.updatedAt || 0) >= (local.updatedAt || 0);
+                let merged;
+                if(!cloud) merged = localRecs;
+                else if(!memo && !isDirty(user) && cloudIsNewer) merged = cloudRecs;
+                else merged = mergeRecords(localRecs, cloudRecs, base, cloudIsNewer);
+                merged = cleanRecords(merged);
+
+                const mergedIndex = indexOf(merged);
+                if(!sameIndex(mergedIndex, indexOf(localRecs))) applyLocalDoc(user, fromRecords(merged, local));
+
+                if(cloud ? sameIndex(mergedIndex, indexOf(cloudRecs)) : merged.size === 0) {
+                    localStorage.setItem(memoKey(user), JSON.stringify({ base: mergedIndex }));
+                } else {
+                    const rev = Math.random().toString(36).slice(2, 10);
+                    localStorage.setItem(memoKey(user), JSON.stringify({ base, pending: mergedIndex, rev }));
+                    const doc = { ...fromRecords(merged, local), updatedAt: Math.max(Date.now(), (cloud && cloud.updatedAt || 0) + 1), revs: [...revs, rev].slice(-300) };
+                    const res = await ghJson(`/${creds.gistId}`, creds.token, {
+                        method: 'PATCH',
+                        body: JSON.stringify({ files: { [cloudFile(user)]: { content: JSON.stringify(doc) } } })
+                    });
+                    if(!res) throw new Error("el token no tiene permiso 'gist'");
+                }
+                seenVersion[user] = version;
+                // Si editaste mientras subía, sigue pendiente y se sube en la próxima vuelta.
+                if(sameIndex(mergedIndex, indexOf(toRecords(getLocalDoc(user))))) setDirty(user, false);
+                else scheduleCloudPush(user);
+                return { ok: true };
+            }).then(result => {
+                if(user === SYNC_USER()) {
+                    if(!result.noCreds) lastSyncHadError = !result.ok && !result.offline;
+                    updateSyncStatus();
+                }
+                return result;
+            });
         }
 
         function updateSyncStatus() {
             const dot = document.getElementById('syncDot');
             if(!dot) return;
-            const creds = getSyncCredentials();
+            const [cls, title] =
+                !getSyncCredentials().token ? ['dot-nocreds', 'Sin token configurado'] :
+                lastSyncHadError ? ['dot-error', 'Error en la última sincronización'] :
+                isDirty(SYNC_USER()) ? ['dot-pending', 'Cambios pendientes de subir'] :
+                !navigator.onLine ? ['dot-pending', 'Sin conexión'] :
+                ['dot-synced', 'Todo sincronizado'];
             dot.classList.remove('dot-synced', 'dot-pending', 'dot-error', 'dot-nocreds');
-            if(!creds.token || !creds.gistId) {
-                dot.classList.add('dot-nocreds');
-                dot.title = 'Sin credenciales configuradas';
-            } else if(!navigator.onLine) {
-                dot.classList.add('dot-pending');
-                dot.title = isDirty() ? 'Sin conexión. Cambios pendientes de subir.' : 'Sin conexión.';
-            } else if(lastSyncHadError) {
-                dot.classList.add('dot-error');
-                dot.title = 'Error en la última sincronización';
-            } else if(isDirty()) {
-                dot.classList.add('dot-pending');
-                dot.title = 'Cambios pendientes de subir';
-            } else {
-                dot.classList.add('dot-synced');
-                dot.title = 'Todo sincronizado';
-            }
+            dot.classList.add(cls);
+            dot.title = title;
+        }
+
+        async function manualSync() {
+            if(!getSyncCredentials().token) { await forceSetupCredentials(); return; }
+            const result = await syncNow(SYNC_USER(), true);
+            if(result.ok) toast('☁️ Todo sincronizado.', 'success');
+            else if(result.offline) toast('Sin conexión: se sincroniza solo cuando vuelva.', 'info');
+            else toast(`❌ No se pudo sincronizar (${result.error || 'error de red'}).`, 'error', 5000);
+        }
+
+        // Mientras la app está a la vista busca cambios cada 20 segundos, salvo que estés escribiendo.
+        function isUserTyping() {
+            const el = document.activeElement;
+            return !!document.querySelector('.modal-overlay.open') || (!!el && ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
+        }
+
+        function startAutoSync() {
+            setTimeout(() => syncNow(), 100);
+            document.addEventListener('change', e => { if(e.target.tagName === 'SELECT') e.target.blur(); });
+            setInterval(() => { if(!document.hidden && !isUserTyping()) syncNow(); }, 20000);
+            window.addEventListener('online', () => syncNow());
+            window.addEventListener('offline', updateSyncStatus);
+            document.addEventListener('visibilitychange', () => {
+                if(!document.hidden || isDirty(SYNC_USER())) syncNow();
+            });
         }
 
         // Mirar otro viaje no es un cambio de datos: se recuerda en este dispositivo, sin subir nada.
@@ -918,16 +1089,25 @@
 
         async function saveEditModal() {
             if(!editingMilestoneId) return;
-            const trip = getActiveTrip();
-            const milestone = trip.milestones.find(m => m.id === editingMilestoneId);
-            if(!milestone) return;
-
             const title = document.getElementById('eTitle').value.trim();
             const date = document.getElementById('eDate').value;
             if(!title || !date) {
                 toast('Completá al menos el título y la fecha.', 'error');
                 return;
             }
+
+            let newImage = '';
+            const fileInput = document.getElementById('eMedia');
+            if(fileInput.files && fileInput.files[0]) {
+                try {
+                    newImage = await processImageAttachment(fileInput.files[0]);
+                } catch(e) {
+                    toast('⚠️ No se pudo procesar la nueva foto, se mantuvo la anterior.', 'error');
+                }
+            }
+
+            const milestone = getActiveTrip().milestones.find(m => m.id === editingMilestoneId);
+            if(!milestone) return;
 
             milestone.type = document.getElementById('eType').value;
             milestone.title = title;
@@ -939,16 +1119,8 @@
             milestone.cost = milestone.hasPayment ? (parseFloat(document.getElementById('eCost').value) || 0) : 0;
             milestone.notes = document.getElementById('eNotes').value.trim();
 
-            const fileInput = document.getElementById('eMedia');
-            if(fileInput.files && fileInput.files[0]) {
-                try {
-                    milestone.image = await processImageAttachment(fileInput.files[0]);
-                } catch(e) {
-                    toast('⚠️ No se pudo procesar la nueva foto, se mantuvo la anterior.', 'error');
-                }
-            } else if(editingRemovePhoto) {
-                milestone.image = '';
-            }
+            if(newImage) milestone.image = newImage;
+            else if(editingRemovePhoto) milestone.image = '';
 
             closeEditModal();
             await save();
@@ -1087,114 +1259,6 @@
             const usd = amount / fxRates[cur];
             usdEl.textContent = `USD ${usd.toFixed(2)}`;
             document.getElementById('arsResult').textContent = `ARS ${Math.round(usd * fxRates.ARS).toLocaleString('es-AR')}`;
-        }
-
-        const CLOUD_FILE = 'travel_timeline.json';
-
-        // Devuelve { ok, adopted, conflict, error }. adopted = se cargó la versión de la nube.
-        function autoPullFromCloud(isManual = false) {
-            return enqueueSync(async () => {
-                const creds = getSyncCredentials();
-                if(!creds.token || !creds.gistId) return { ok: false, noCreds: true };
-
-                const raw = await readGistFile(await fetchGist(creds), CLOUD_FILE);
-                const cloud = raw ? JSON.parse(raw) : null;
-                const hasTrips = !!(cloud && Array.isArray(cloud.trips) && cloud.trips.length);
-                const cloudAt = cloud ? (cloud.updatedAt || 0) : 0;
-
-                if(hasTrips && (isFreshInstall || (cloudAt !== globalState.updatedAt && (cloudAt !== getBase() || !isDirty())))) {
-                    // Local más nuevo sin marca de pendiente: quedó de la versión anterior de la app.
-                    if(!isFreshInstall && globalState.updatedAt > cloudAt) setDirty(true);
-                    if(isDirty()) {
-                        if(!isManual) return { ok: true, conflict: true };
-                        if(!confirm(`Hay cambios en la nube y también cambios sin subir en este dispositivo.\n\nNube: ${cloud.trips.length} viajes · Este dispositivo: ${globalState.trips.length}\n\nAceptar: me quedo con los de la nube.\nCancelar: me quedo con los de este dispositivo.`)) {
-                            setBase(cloudAt);
-                            globalState.updatedAt = Date.now();
-                            storeState();
-                            return { ok: true, adopted: false };
-                        }
-                    }
-                    setBase(cloudAt);
-                    const viewing = globalState.activeTripId;
-                    globalState = cloud;
-                    if(cloud.trips.some(t => t.id === viewing)) globalState.activeTripId = viewing;
-                    storeState();
-                    isFreshInstall = false;
-                    setDirty(false);
-                    return { ok: true, adopted: true };
-                }
-
-                if(hasTrips) setBase(cloudAt);
-                if(hasTrips && cloudAt === globalState.updatedAt) setDirty(false);
-                if(!raw && !isFreshInstall) setDirty(true); // Gist nuevo, todavía sin este archivo
-                return { ok: true, adopted: false };
-            }).then(result => {
-                if(result.ok) lastSyncHadError = false;
-                if(result.adopted) render();
-                if(!isManual && result.conflict) toast('⚠️ La nube y este dispositivo tienen cambios distintos. Tocá 🔄 para elegir.', 'error', 5000);
-                updateSyncStatus();
-                if(!isManual && result.ok && !result.conflict && isDirty()) scheduleCloudPush();
-                return result;
-            });
-        }
-
-        function autoPushToCloud() {
-            return enqueueSync(async () => {
-                const creds = getSyncCredentials();
-                if(!creds.token || !creds.gistId) return { ok: false, noCreds: true };
-
-                // Si no se puede leer la nube, no se sube: mejor reintentar que pisar algo que no vimos.
-                const raw = await readGistFile(await fetchGist(creds), CLOUD_FILE);
-                const cloudAt = raw ? (JSON.parse(raw).updatedAt || 0) : 0;
-                if(raw && cloudAt !== getBase() && cloudAt !== globalState.updatedAt) return { ok: false, conflict: true };
-
-                const sentAt = globalState.updatedAt;
-                const res = await fetch(`${GIST_API}/${creds.gistId}`, {
-                    method: 'PATCH',
-                    headers: ghHeaders(creds.token),
-                    body: JSON.stringify({ files: { [CLOUD_FILE]: { content: JSON.stringify(globalState, null, 2) } } })
-                });
-                if(!res.ok) return { ok: false, error: `HTTP ${res.status}` };
-                setBase(sentAt);
-                if(globalState.updatedAt === sentAt) setDirty(false); // si editaste mientras subía, sigue pendiente
-                return { ok: true };
-            });
-        }
-
-        async function manualSync() {
-            if (!navigator.onLine) {
-                toast('No hay conexión a internet para sincronizar.', 'error');
-                return;
-            }
-            const creds = getSyncCredentials();
-            if(!creds.token || !creds.gistId) {
-                await forceSetupCredentials();
-                return;
-            }
-            clearTimeout(pushDebounceTimer);
-            const pullResult = await autoPullFromCloud(true);
-            if(!pullResult.ok) {
-                lastSyncHadError = true;
-                updateSyncStatus();
-                toast(`❌ No se pudo sincronizar (${pullResult.error || 'error de red'}).`, 'error', 5000);
-                return;
-            }
-            if(pullResult.adopted) {
-                toast('☁️ Se cargó la versión más reciente de la nube.', 'info', 4000);
-                return;
-            }
-            if(isDirty()) {
-                const pushResult = await autoPushToCloud();
-                if(!pushResult.ok) {
-                    lastSyncHadError = true;
-                    updateSyncStatus();
-                    toast(`❌ No se pudo subir tu itinerario (${pushResult.error || 'cambió la nube, probá de nuevo'}).`, 'error', 5000);
-                    return;
-                }
-            }
-            lastSyncHadError = false;
-            updateSyncStatus();
-            toast('🔄 Itinerario sincronizado con éxito.', 'success');
         }
 
         function buildMilestoneCardHtml(milestone) {
@@ -1366,27 +1430,14 @@
             document.getElementById('convCurrency').value = localStorage.getItem('trippulse_conv_currency') || 'USD';
             fetchExchangeRates();
             render();
-            setTimeout(() => {
-                autoPullFromCloud();
-            }, 100);
+            startAutoSync();
         };
 
         window.addEventListener('online', () => {
             fetchExchangeRates();
-            autoPullFromCloud();
         });
 
         if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-
-        window.addEventListener('offline', () => {
-            updateSyncStatus();
-        });
-
-        document.addEventListener("visibilitychange", async () => {
-            if (!document.hidden && navigator.onLine) {
-                await autoPullFromCloud();
-            }
-        });
     </script>
 </body>
 </html>
