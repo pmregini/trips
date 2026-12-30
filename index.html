@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>TripPulse v5.2</title>
+    <title>TripPulse v5.3</title>
     <link rel="apple-touch-icon" href="https://fav.farm/✈️">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -203,7 +203,7 @@
     <div class="container">
         <header>
             <div>
-                <h1>TripPulse <span class="version-badge">v5.2</span></h1>
+                <h1>TripPulse <span class="version-badge">v5.3</span></h1>
                 <div class="subtitle">Timeline & Dependencias Globales</div>
             </div>
             <div class="cloud-sync-wrap">
@@ -217,7 +217,7 @@
         <div class="trip-manager-bar">
             <select class="trip-select" id="tripSelector" onchange="changeTripContext(this.value)"></select>
             <button class="btn-text-action" onclick="createNewTripContext()">＋ Viaje</button>
-            <button class="btn-text-action" style="color:var(--red);" onclick="deleteCurrentTripContext()">🗑️</button>
+            <button class="btn-text-action" id="btnDeleteTrip" style="color:var(--red);" onclick="deleteCurrentTripContext()">🗑️</button>
         </div>
 
         <div class="converter-bar">
@@ -241,6 +241,12 @@
             </div>
         </div>
 
+        <div class="empty-state" id="noTrips" style="display:none;">
+            <p style="margin-bottom:0.8rem;">No tenés viajes cargados.</p>
+            <button class="btn-add" style="width:100%;" onclick="createNewTripContext()">＋ Crear viaje</button>
+        </div>
+
+        <div id="tripContent">
         <div class="budget-bar">
             <label>Efectivo pendiente en destino</label>
             <div class="value" id="valPendingPay">USD 0.00</div>
@@ -359,6 +365,8 @@
             </div>
         </div>
 
+        </div>
+
         <div class="settings-footer">
             <button class="btn-text-action" style="color: var(--label3); text-decoration: underline;" onclick="forceSetupCredentials()">⚙️ Cambiar token de la nube</button>
             <div class="backup-actions">
@@ -457,17 +465,7 @@
         let globalState = JSON.parse(localStorage.getItem('trippulse_global_v2'));
 
         if (!globalState) {
-            globalState = {
-                updatedAt: 1, 
-                activeTripId: "trip_inicial",
-                trips: [{
-                    id: "trip_inicial",
-                    name: "Mi viaje",
-                    cards: [],
-                    insurance: { provider: "", coverage: "", notes: "" },
-                    milestones: []
-                }]
-            };
+            globalState = { updatedAt: 1, activeTripId: null, trips: [] };
             localStorage.setItem('trippulse_global_v2', JSON.stringify(globalState));
         }
         if (!globalState.updatedAt) globalState.updatedAt = 1;
@@ -559,7 +557,11 @@
 
         function getActiveTrip() {
             let trip = globalState.trips.find(t => t.id === globalState.activeTripId);
-            if(!trip) { trip = globalState.trips[0]; globalState.activeTripId = trip.id; }
+            if(!trip) {
+                trip = globalState.trips[0];
+                globalState.activeTripId = trip ? trip.id : null;
+                if(!trip) return null; // sin viajes cargados
+            }
             if(!trip.cards) {
                 trip.cards = [ { id: "c_" + Date.now(), name: "Pases VIP Disponibles", passes: trip.vipPasses || 0 } ];
                 delete trip.vipPasses;
@@ -603,8 +605,6 @@
                 if(key[0] === 'c') trip.cards.push(value);
                 if(key[0] === 'm') trip.milestones.push(value);
             });
-            // No puede quedar sin viajes (por ejemplo, si cada dispositivo borró uno distinto).
-            if(trips.length === 0) trips.push({ id: 'trip_inicial', name: 'Mi viaje', cards: [], insurance: { provider: '', coverage: '', notes: '' }, milestones: [] });
             return { ...local, trips };
         }
 
@@ -825,14 +825,11 @@
         }
 
         async function deleteCurrentTripContext() {
-            if (globalState.trips.length <= 1) {
-                toast("No podés eliminar tu único viaje activo.", "error");
-                return;
-            }
             const activeTrip = getActiveTrip();
+            if(!activeTrip) return;
             if (confirm(`¿Seguro que querés borrar por completo el viaje "${activeTrip.name}"?`)) {
                 globalState.trips = globalState.trips.filter(t => t.id !== activeTrip.id);
-                globalState.activeTripId = globalState.trips[0].id;
+                globalState.activeTripId = null; // pasa al siguiente, si queda alguno
                 await save();
             }
         }
@@ -1006,6 +1003,7 @@
             }
 
             const trip = getActiveTrip();
+            if(!trip) { btn.disabled = false; btn.textContent = 'Insertar en Itinerario'; return; } // lo borraron en otro dispositivo
             trip.milestones.push({
                 id: 'm_' + Date.now(),
                 type, title, date, time, code, cost, notes, address, passed: false, hasPayment,
@@ -1106,7 +1104,7 @@
                 }
             }
 
-            const milestone = getActiveTrip().milestones.find(m => m.id === editingMilestoneId);
+            const milestone = (getActiveTrip() || { milestones: [] }).milestones.find(m => m.id === editingMilestoneId);
             if(!milestone) return;
 
             milestone.type = document.getElementById('eType').value;
@@ -1367,9 +1365,19 @@
 
         function render() {
             const trip = getActiveTrip();
+            document.getElementById('tripContent').style.display = trip ? '' : 'none';
+            document.getElementById('noTrips').style.display = trip ? 'none' : '';
+            document.getElementById('btnDeleteTrip').style.display = trip ? '' : 'none';
 
             const select = document.getElementById('tripSelector');
             select.innerHTML = globalState.trips.map(t => `<option value="${t.id}" ${t.id === globalState.activeTripId ? 'selected' : ''}>📌 ${escapeHtml(t.name)}</option>`).join('');
+
+            if(!trip) {
+                select.innerHTML = '<option value="">Sin viajes</option>';
+                updateStorageBar();
+                updateSyncStatus();
+                return;
+            }
 
             document.getElementById('insProvider').textContent = trip.insurance.provider || "Sin registrar";
             document.getElementById('insCoverage').textContent = trip.insurance.coverage || "Sin registrar";
